@@ -3,6 +3,7 @@
 namespace Colissimo\Classes\Settings;
 
 use Colissimo\Api\AccountApi;
+use Colissimo\Classes\Label\QzTraySigning;
 use Colissimo\Classes\Order\OrderStatuses;
 use Colissimo\Classes\Shipping\CapabilitiesPerCountry;
 use Colissimo\Helpers\Logger;
@@ -12,6 +13,7 @@ use Exception;
 use Colissimo\Classes\Shipping\Expert;
 use Colissimo\Classes\Shipping\ExpertDdp;
 use Colissimo\Core\Ajax;
+use Colissimo\Core\DbDefinition;
 use Colissimo\Core\Modal;
 use Colissimo\Core\Register;
 use WC_Admin_Settings;
@@ -26,6 +28,7 @@ defined('ABSPATH') || die('Restricted Access');
 class SettingsTab {
     const LPC_SETTINGS_TAB_ID = 'lpc';
     const AJAX_TASK_REFRESH_LOGS = 'logs/refresh';
+    const AJAX_TASK_CHECK_DB = 'database/check';
 
     /**
      * @var array Options available
@@ -84,6 +87,8 @@ class SettingsTab {
         $this->iniMidCode();
         $this->initShippingDate();
         $this->initThermalPrintGuide();
+        $this->initCheckDatabase();
+        $this->initEori();
     }
 
     private function initSettingsPage() {
@@ -132,6 +137,8 @@ class SettingsTab {
 
     protected function initThermalPrintGuide() {
         add_action('woocommerce_admin_field_lpc_qz_guide', [$this, 'displayQzTrayGuide']);
+        add_action('woocommerce_admin_field_lpc_qz_file', [$this, 'displayQzTrayFile']);
+        add_action('woocommerce_admin_field_lpc_qz_generate', [$this, 'displayQzTrayGenerate']);
     }
 
     protected function fixSavePassword() {
@@ -140,6 +147,10 @@ class SettingsTab {
 
     protected function initOnboarding() {
         add_action('woocommerce_admin_field_onboarding', [$this, 'displayOnboarding']);
+    }
+
+    protected function initEori() {
+        add_action('woocommerce_admin_field_eori', [$this, 'displayEori']);
     }
 
     protected function initSeeLog() {
@@ -161,6 +172,51 @@ class SettingsTab {
 
     protected function initDocumentation() {
         add_action('woocommerce_admin_field_lpcdoc', [$this, 'displayDocumentation']);
+    }
+
+    protected function initCheckDatabase() {
+        add_action('woocommerce_admin_field_lpc_check_db', [$this, 'displayCheckDatabase']);
+        $this->ajaxDispatcher->register(self::AJAX_TASK_CHECK_DB, [$this, 'checkDatabase']);
+    }
+
+    public function displayCheckDatabase($field) {
+        wp_register_script('lpc_settings_check_db', Helper::getJsUrl('settings/check_database.js'), ['jquery'], LPC_VERSION, true);
+        wp_localize_script(
+            'lpc_settings_check_db',
+            'lpcCheckDatabase',
+            [
+                'ajaxURL' => $this->ajaxDispatcher->getUrlForTask(self::AJAX_TASK_CHECK_DB),
+                'error'   => __('An error occurred while checking the database.', 'colissimo-shipping-methods-for-woocommerce'),
+            ]
+        );
+        wp_enqueue_script('lpc_settings_check_db');
+
+        Helper::renderPartial(
+            'Settings/CheckDatabase.php',
+            [
+                'title' => $field['title'],
+                'type'  => sanitize_title($field['type']),
+                'text'  => $field['text'],
+                'desc'  => $field['desc'] ?? '',
+            ]
+        );
+    }
+
+    public function checkDatabase() {
+        $changes = (new DbDefinition())->defineTableLabel();
+
+        if (empty($changes)) {
+            $message = __('The database structure is correct, nothing to fix.', 'colissimo-shipping-methods-for-woocommerce');
+        } else {
+            $message = sprintf(
+            // translators: %s is the list of the modifications applied to the database.
+                __('The database structure has been fixed (%s).', 'colissimo-shipping-methods-for-woocommerce'),
+                implode(', ', $changes)
+            );
+            Logger::debug('Database structure fixed', ['changes' => $changes]);
+        }
+
+        return $this->ajaxDispatcher->makeSuccess(['message' => esc_html($message)]);
     }
 
     protected function initMultiSelectOrderStatus() {
@@ -290,6 +346,12 @@ class SettingsTab {
         Helper::renderPartial('Settings/Onboarding.php', $args);
     }
 
+    public function displayEori($field) {
+        wp_register_style('lpc_customs', Helper::getCssUrl('settings/customs.css'), [], LPC_VERSION);
+        wp_enqueue_style('lpc_customs');
+        Helper::renderPartial('Settings/Eori.php');
+    }
+
     /**
      * Define the "lpcmodal" field type for the main configuration page
      *
@@ -398,6 +460,108 @@ class SettingsTab {
                 'certificateUrl' => 'https://localhost:8181',
             ]
         );
+    }
+
+    public function displayQzTrayGenerate($field) {
+        $qzTraySigning = Register::get('qzTraySigning');
+
+        Helper::renderPartial(
+            'Settings/QzTrayGenerate.php',
+            [
+                'title'           => $field['title'],
+                'type'            => sanitize_title($field['type']),
+                'desc'            => $field['desc'] ?? '',
+                'isConfigured'    => $qzTraySigning->isConfigured(),
+                'certificateInfo' => $qzTraySigning->getCertificateInfo(),
+                'generateUrl'     => $qzTraySigning->getGenerateActionUrl(),
+            ]
+        );
+    }
+
+    public function displayQzTrayFile($field) {
+        $qzTraySigning = Register::get('qzTraySigning');
+        $isPrivateKey  = QzTraySigning::PRIVATE_KEY_OPTION === $field['id'];
+
+        Helper::renderPartial(
+            'Settings/QzTrayFile.php',
+            [
+                'title'    => $field['title'],
+                'type'     => sanitize_title($field['type']),
+                'id'       => $field['id'],
+                'desc'     => $field['desc'] ?? '',
+                'accept'   => $isPrivateKey ? '.pem,.key' : '.txt,.crt,.pem',
+                'isFilled' => $isPrivateKey ? '' !== $qzTraySigning->getPrivateKey() : '' !== $qzTraySigning->getCertificate(),
+            ]
+        );
+    }
+
+    /**
+     * The QZ Tray certificate and private key are saved here instead of relying on
+     * WC_Admin_Settings::save_fields(), which would run wc_clean() on them and destroy the PEM
+     * line breaks. Both fields are flagged "is_option": false so WooCommerce leaves them alone.
+     *
+     * An empty field means "no new file chosen": the saved value is kept.
+     */
+    protected function saveQzTraySettings(string $currentSection): void {
+        if ('label' !== $currentSection) {
+            return;
+        }
+
+        $qzTraySigning = Register::get('qzTraySigning');
+        $certificate   = $this->normalizePem(Helper::getVar(QzTraySigning::CERTIFICATE_OPTION, '', 'string', 'POST'));
+
+        if ('' !== $certificate) {
+            if (strlen($certificate) > QzTraySigning::MAX_PEM_LENGTH) {
+                WC_Admin_Settings::add_error($this->getQzTrayFileTooLargeError());
+                $certificate = '';
+            } elseif (false === strpos($certificate, '-----BEGIN CERTIFICATE-----')) {
+                WC_Admin_Settings::add_error(
+                    __('The QZ Tray certificate is invalid, please choose the digital-certificate.txt file generated by QZ Tray.',
+                       'colissimo-shipping-methods-for-woocommerce')
+                );
+                $certificate = '';
+            } else {
+                update_option(QzTraySigning::CERTIFICATE_OPTION, $certificate, false);
+            }
+        }
+
+        $privateKey = $this->normalizePem(Helper::getVar(QzTraySigning::PRIVATE_KEY_OPTION, '', 'string', 'POST'));
+
+        if ('' === $privateKey) {
+            return;
+        }
+
+        if (strlen($privateKey) > QzTraySigning::MAX_PEM_LENGTH) {
+            WC_Admin_Settings::add_error($this->getQzTrayFileTooLargeError());
+
+            return;
+        }
+
+        // Certificate chosen along with the key, or the one already saved when only the key is replaced
+        if ('' === $certificate) {
+            $certificate = $qzTraySigning->getCertificate();
+        }
+
+        $error = $qzTraySigning->getPrivateKeyError($privateKey, $certificate);
+
+        if ('' !== $error) {
+            WC_Admin_Settings::add_error($error);
+
+            return;
+        }
+
+        update_option(QzTraySigning::PRIVATE_KEY_OPTION, Helper::encryptPassword($privateKey), false);
+    }
+
+    protected function getQzTrayFileTooLargeError(): string {
+        return __('The selected file is too large to be a QZ Tray certificate or private key.', 'colissimo-shipping-methods-for-woocommerce');
+    }
+
+    /**
+     * Files created on Windows carry CRLF line endings, OpenSSL expects a plain PEM content.
+     */
+    protected function normalizePem(string $content): string {
+        return trim(str_replace(["\r\n", "\r"], "\n", $content));
     }
 
     public function displayMultiSelectOrderStatus() {
@@ -928,9 +1092,23 @@ class SettingsTab {
         );
 
         wp_enqueue_script(
+            'lpc_qz_setup',
+            Helper::getJsUrl('qz/setup.js'),
+            ['jquery', 'lpc_qz_tray'],
+            LPC_VERSION,
+            true
+        );
+
+        wp_localize_script(
+            'lpc_qz_setup',
+            'lpcQzSigning',
+            Register::get('qzTraySigning')->getScriptArgs()
+        );
+
+        wp_enqueue_script(
             'lpc_settings_settingsjs',
             Helper::getJsUrl('settings/settings.js'),
-            ['jquery', 'lpc_qz_tray'],
+            ['jquery', 'lpc_qz_tray', 'lpc_qz_setup'],
             LPC_VERSION,
             true
         );
@@ -939,10 +1117,22 @@ class SettingsTab {
             'lpc_settings_settingsjs',
             'lpcThermalSettings',
             [
-                'detecting'   => __('Detecting printers via QZ Tray…', 'colissimo-shipping-methods-for-woocommerce'),
-                'select'      => __('— Select a detected printer —', 'colissimo-shipping-methods-for-woocommerce'),
-                'unavailable' => __('QZ Tray was not detected. Install and start QZ Tray then reload this page, or type the printer name manually.',
-                                    'colissimo-shipping-methods-for-woocommerce'),
+                'detecting'         => __('Detecting printers via QZ Tray…', 'colissimo-shipping-methods-for-woocommerce'),
+                'select'            => __('— Select a detected printer —', 'colissimo-shipping-methods-for-woocommerce'),
+                'detect'            => __('Detect the printers', 'colissimo-shipping-methods-for-woocommerce'),
+                'detectHint'        => __('Click "Detect the printers" to list the printers seen by QZ Tray.', 'colissimo-shipping-methods-for-woocommerce'),
+                // translators: %s is the name of the selected file.
+                'fileSelected'      => __('File selected: %s. Save to apply it.', 'colissimo-shipping-methods-for-woocommerce'),
+                'fileError'         => __('This file could not be read.', 'colissimo-shipping-methods-for-woocommerce'),
+                'generating'        => __('Generating the certificate…', 'colissimo-shipping-methods-for-woocommerce'),
+                'generateError'     => __('The certificate could not be generated.', 'colissimo-shipping-methods-for-woocommerce'),
+                'regenerate'        => __('Generate a new certificate', 'colissimo-shipping-methods-for-woocommerce'),
+                'regenerateConfirm' => __(
+                    'A certificate is already installed. Generating a new one means downloading certificate.crt again and replacing it on every computer that prints.',
+                    'colissimo-shipping-methods-for-woocommerce'
+                ),
+                'unavailable'       => __('QZ Tray was not detected. Install and start QZ Tray then reload this page, or type the printer name manually.',
+                                          'colissimo-shipping-methods-for-woocommerce'),
             ]
         );
 
@@ -1013,6 +1203,8 @@ class SettingsTab {
             if ('label' === $currentSection && !isset($_POST['lpc_secured_return'])) {
                 delete_option('lpc_secured_return');
             }
+
+            $this->saveQzTraySettings($currentSection);
         } catch (Exception $exc) {
             Logger::error(
                 'Can\'t save field setting.',

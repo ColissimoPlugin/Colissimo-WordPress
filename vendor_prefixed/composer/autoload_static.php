@@ -72,6 +72,7 @@ class ComposerStaticInit0b847c969f1c75dea7aee8f268ae9af8
         'Colissimo\\Classes\\Label\\OutwardImportAction' => __DIR__ . '/../..' . '/src/Classes/Label/OutwardImportAction.php',
         'Colissimo\\Classes\\Label\\OutwardLabelDb' => __DIR__ . '/../..' . '/src/Classes/Label/OutwardLabelDb.php',
         'Colissimo\\Classes\\Label\\PackagerDownloadAction' => __DIR__ . '/../..' . '/src/Classes/Label/PackagerDownloadAction.php',
+        'Colissimo\\Classes\\Label\\QzTraySigning' => __DIR__ . '/../..' . '/src/Classes/Label/QzTraySigning.php',
         'Colissimo\\Classes\\Label\\ThermalLabelPrintAction' => __DIR__ . '/../..' . '/src/Classes/Label/ThermalLabelPrintAction.php',
         'Colissimo\\Classes\\Label\\TrackingPage' => __DIR__ . '/../..' . '/src/Classes/Label/TrackingPage.php',
         'Colissimo\\Classes\\Label\\UpdateStatusesAction' => __DIR__ . '/../..' . '/src/Classes/Label/UpdateStatusesAction.php',
