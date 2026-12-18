@@ -35,7 +35,7 @@ class AdminWidget {
         add_action('current_screen',
             function ($currentScreen) {
                 // Add scripts and styles only on the WC order in edition mode
-                if ('woocommerce_page_wc-orders' === $currentScreen->base || ('post' === $currentScreen->base && 'shop_order' === $currentScreen->post_type)) {
+                if (Helper::isOrderEditScreen($currentScreen)) {
                     // Mapbox scripts to display the map, needed by the Colissimo widget
                     Helper::enqueueScript('lpc_mapbox', self::MAP_JS_URL, ['jquery']);
                     Helper::enqueueStyle('lpc_mapbox', self::MAP_CSS_URL);

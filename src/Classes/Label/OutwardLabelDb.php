@@ -18,19 +18,19 @@ class OutwardLabelDb {
         global $wpdb;
 
         return 'CREATE TABLE ' . $wpdb->prefix . 'lpc_outward_label (
-            id               INT(10) UNSIGNED NOT NULL AUTO_INCREMENT,
-            order_id         INT(20) UNSIGNED NOT NULL,
-            label            MEDIUMBLOB       NULL,
-            label_format     VARCHAR(10)      NULL,
-            label_created_at DATETIME         NULL,
-            cn23             MEDIUMBLOB       NULL,
-            tracking_number  VARCHAR(20)      NULL,
-            bordereau_id     INT(20) UNSIGNED NULL,
-            detail           TEXT             NULL,
-            printed          TINYINT(1)       NOT NULL DEFAULT 0,
-            status_id        INT(10) UNSIGNED NULL,
-            label_type       VARCHAR(10)      NOT NULL DEFAULT \'CLASSIC\',
-            cn23_format      VARCHAR(10)      NULL,
+            id               INT(10) UNSIGNED    NOT NULL AUTO_INCREMENT,
+            order_id         BIGINT(20) UNSIGNED NOT NULL,
+            label            MEDIUMBLOB          NULL,
+            label_format     VARCHAR(10)         NULL,
+            label_created_at DATETIME            NULL,
+            cn23             MEDIUMBLOB          NULL,
+            tracking_number  VARCHAR(20)         NULL,
+            bordereau_id     INT(20) UNSIGNED    NULL,
+            detail           TEXT                NULL,
+            printed          TINYINT(1)          NOT NULL DEFAULT 0,
+            status_id        INT(10) UNSIGNED    NULL,
+            label_type       VARCHAR(10)         NOT NULL DEFAULT \'CLASSIC\',
+            cn23_format      VARCHAR(10)         NULL,
             PRIMARY KEY (id),
             INDEX order_id (order_id),
             INDEX tracking_number (tracking_number)
@@ -395,7 +395,7 @@ VALUES ' . $stringLabelsToInsert
 
     public function updateToVersion182() {
         global $wpdb;
-        $wpdb->query('ALTER TABLE ' . $wpdb->prefix . 'lpc_outward_label CHANGE `order_id` `order_id` INT(20) UNSIGNED NOT NULL');
+        $wpdb->query('ALTER TABLE ' . $wpdb->prefix . 'lpc_outward_label CHANGE `order_id` `order_id` BIGINT(20) UNSIGNED NOT NULL');
         $wpdb->query('ALTER TABLE ' . $wpdb->prefix . 'lpc_outward_label CHANGE `label_format` `label_format` VARCHAR(10) NULL');
         $wpdb->query('ALTER TABLE ' . $wpdb->prefix . 'lpc_outward_label CHANGE `tracking_number` `tracking_number` VARCHAR(20) NULL');
         $wpdb->query('ALTER TABLE ' . $wpdb->prefix . 'lpc_outward_label CHANGE `bordereau_id` `bordereau_id` INT(20) UNSIGNED NULL');

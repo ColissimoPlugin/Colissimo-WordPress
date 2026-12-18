@@ -4,7 +4,7 @@
     'name' => 'laposte/colissimo-shipping-methods-for-woocommerce',
     'pretty_version' => 'dev-develop',
     'version' => 'dev-develop',
-    'reference' => '4590cc2d24dacd54d6f248a404162e5fa3f9677e',
+    'reference' => 'd88928fd6608a7c7af964502072f78f8898c3edc',
     'type' => 'wordpress-plugin',
     'install_path' => __DIR__ . '/../',
     'aliases' => 

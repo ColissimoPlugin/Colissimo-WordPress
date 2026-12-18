@@ -83,11 +83,40 @@ jQuery(function ($) {
         }
     };
 
-    $(document).on('click', '.lpc_pick_up_widget_show_map', function (e) {
-        if ($(this).attr('data-lpc-isgutenberg') === '1') {
-            return;
+    // On the block checkout, the address is only up to date in the cart store, not in the PHP-rendered widget info
+    function lpcBlockAddressParams() {
+        const address = window.wp?.data?.select('wc/store/cart')?.getCustomerData()?.shippingAddress;
+
+        if (!address) {
+            return {};
         }
 
+        const params = {};
+
+        const street = address.address_1.replace(/’/g, '\'');
+        if (street.length) {
+            params.ceAddress = street;
+        }
+
+        // Remove every unsupported character for the Colissimo API
+        const zipCode = address.postcode.replace(/[^0-9a-zA-Z]/g, '');
+        if (zipCode.length) {
+            params.ceZipCode = zipCode;
+        }
+
+        const town = address.city.replace(/’/g, '\'');
+        if (town.length) {
+            params.ceTown = town;
+        }
+
+        if (address.country.length) {
+            params.ceCountry = address.country;
+        }
+
+        return params;
+    }
+
+    $(document).on('click', '.lpc_pick_up_widget_show_map', function (e) {
         e.preventDefault();
 
         $affectMethodDiv = $(this).closest('.lpc_order_affect_available_methods');
@@ -101,6 +130,11 @@ jQuery(function ($) {
         };
 
         $.extend(colissimoParams, window.lpc_widget_info);
+
+        if ($(this).attr('data-lpc-isgutenberg') === '1') {
+            $.extend(colissimoParams, lpcBlockAddressParams());
+        }
+
         $('#lpc_widget_container').frameColissimoOpen(colissimoParams);
 
         // We need to close the widget to be able to open it again

@@ -28,7 +28,7 @@ class AdminWebService {
         add_action(
             'current_screen',
             function ($currentScreen) {
-                if ('woocommerce_page_wc-orders' === $currentScreen->base || ('post' === $currentScreen->base && 'shop_order' === $currentScreen->post_type)) {
+                if (Helper::isOrderEditScreen($currentScreen)) {
                     $args = [
                         'ajaxURL'   => $this->ajaxDispatcher->getUrlForTask('adminPickupWS'),
                         'mapType'   => Helper::get_option('lpc_pickup_map_type', 'widget'),

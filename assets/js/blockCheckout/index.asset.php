@@ -8,5 +8,5 @@ return [
         'wp-element',
         'wp-plugins',
     ],
-    'version'      => 'd4af90f30d7e491989d7',
+    'version'      => '5cdda919a125a596af47',
 ];

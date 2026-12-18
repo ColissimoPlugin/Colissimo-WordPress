@@ -391,11 +391,12 @@ class Helper {
     }
 
     public static function endAjax($success = true, $data = []) {
-        echo json_encode(
+        echo wp_json_encode(
             [
                 'type' => $success ? 'success' : 'error',
                 'data' => $data,
-            ]
+            ],
+            JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT
         );
         exit;
     }
@@ -852,6 +853,25 @@ class Helper {
 
     public static function getJsUrl(string $path): string {
         return plugins_url('/assets/js/' . $path, LPC_MAIN_FILE);
+    }
+
+    /**
+     * Single order screen, as opposed to the orders list which shares its screen base with HPOS
+     *
+     * @param \WP_Screen|null $screen
+     *
+     * @return bool
+     */
+    public static function isOrderEditScreen($screen): bool {
+        if (empty($screen)) {
+            return false;
+        }
+
+        if ('woocommerce_page_wc-orders' === $screen->base) {
+            return in_array(self::getVar('action', '', 'string', 'GET'), ['edit', 'new'], true);
+        }
+
+        return 'post' === $screen->base && 'shop_order' === $screen->post_type;
     }
 
     public static function createDirectory(string $logDir, bool $withHtaccess = false): void {

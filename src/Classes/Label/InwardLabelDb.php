@@ -16,16 +16,16 @@ class InwardLabelDb {
         global $wpdb;
 
         return 'CREATE TABLE ' . $wpdb->prefix . 'lpc_inward_label (
-            id                      INT(10) UNSIGNED NOT NULL AUTO_INCREMENT,
-            order_id                INT(20) UNSIGNED NOT NULL,
-            label                   MEDIUMBLOB       NULL,
-            label_format            VARCHAR(10)      NULL,
-            label_created_at        DATETIME         NULL,
-            cn23                    MEDIUMBLOB       NULL,
-            tracking_number         VARCHAR(20)      NULL,
-            outward_tracking_number VARCHAR(20)      NULL,
-            printed                 TINYINT(1)       NOT NULL DEFAULT 0,
-            cn23_format             VARCHAR(10)      NULL,
+            id                      INT(10) UNSIGNED    NOT NULL AUTO_INCREMENT,
+            order_id                BIGINT(20) UNSIGNED NOT NULL,
+            label                   MEDIUMBLOB          NULL,
+            label_format            VARCHAR(10)         NULL,
+            label_created_at        DATETIME            NULL,
+            cn23                    MEDIUMBLOB          NULL,
+            tracking_number         VARCHAR(20)         NULL,
+            outward_tracking_number VARCHAR(20)         NULL,
+            printed                 TINYINT(1)          NOT NULL DEFAULT 0,
+            cn23_format             VARCHAR(10)         NULL,
             PRIMARY KEY (id),
             INDEX order_id (order_id),
             INDEX tracking_number (tracking_number),
@@ -350,7 +350,7 @@ class InwardLabelDb {
 
     public function updateToVersion182() {
         global $wpdb;
-        $wpdb->query('ALTER TABLE ' . $wpdb->prefix . 'lpc_inward_label CHANGE `order_id` `order_id` INT(20) UNSIGNED NOT NULL');
+        $wpdb->query('ALTER TABLE ' . $wpdb->prefix . 'lpc_inward_label CHANGE `order_id` `order_id` BIGINT(20) UNSIGNED NOT NULL');
         $wpdb->query('ALTER TABLE ' . $wpdb->prefix . 'lpc_inward_label CHANGE `label_format` `label_format` VARCHAR(10) NULL');
         $wpdb->query('ALTER TABLE ' . $wpdb->prefix . 'lpc_inward_label CHANGE `tracking_number` `tracking_number` VARCHAR(20) NULL');
         $wpdb->query('ALTER TABLE ' . $wpdb->prefix . 'lpc_inward_label CHANGE `outward_tracking_number` `outward_tracking_number` VARCHAR(20) NULL');

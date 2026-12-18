@@ -255,17 +255,26 @@ class InitAdmin {
             echo wp_kses(
                 $notice_content,
                 [
-                    'div'  => [
+                    'div'   => [
                         'class' => [],
                     ],
-                    'p'    => [],
-                    'br'   => [],
-                    'a'    => [
+                    'p'     => [],
+                    'br'    => [],
+                    'a'     => [
                         'href'   => [],
                         'target' => [],
                     ],
-                    'span' => [
-                        'style' => [],
+                    'span'  => [
+                        'class'  => [],
+                        'style'  => [],
+                        'title'  => [],
+                        'data-*' => true,
+                    ],
+                    'input' => [
+                        'type'  => [],
+                        'id'    => [],
+                        'name'  => [],
+                        'value' => [],
                     ],
                 ]
             );

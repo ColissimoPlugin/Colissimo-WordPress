@@ -62,7 +62,7 @@ class Ajax {
     }
 
     private function jsonResponse($result) {
-        echo wp_json_encode($result);
+        echo wp_json_encode($result, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
         exit;
     }
 
